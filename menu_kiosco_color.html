@@ -1,0 +1,144 @@
+
+<h2 class="sr-only">Menú interactivo del kiosco con cuadrícula y color</h2>
+
+<style>
+  .wrap { padding: 1rem 0; font-family: var(--font-sans); }
+  .cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .cat-btn { padding: 7px 18px; border-radius: 20px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; transition: opacity .15s; }
+  .cat-btn.inactivo { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .card { border-radius: var(--border-radius-lg); padding: 1rem; display: flex; flex-direction: column; gap: 6px; }
+  .card-emoji { font-size: 28px; }
+  .card-nombre { font-size: 14px; font-weight: 500; }
+  .card-precio { font-size: 13px; opacity: .75; flex: 1; }
+  .card button { margin-top: 6px; padding: 6px; border: none; border-radius: var(--border-radius-md); cursor: pointer; font-size: 13px; font-weight: 500; }
+
+  /* colores por categoría */
+  .cat-Fritos    { background: #FAEEDA; color: #633806; }
+  .cat-Fritos    button { background: #EF9F27; color: #fff; }
+  .cat-btn-Fritos { background: #EF9F27; color: #fff; }
+
+  .cat-Carnes    { background: #FAECE7; color: #4A1B0C; }
+  .cat-Carnes    button { background: #D85A30; color: #fff; }
+  .cat-btn-Carnes { background: #D85A30; color: #fff; }
+
+  .cat-Bebidas   { background: #E6F1FB; color: #042C53; }
+  .cat-Bebidas   button { background: #378ADD; color: #fff; }
+  .cat-btn-Bebidas { background: #378ADD; color: #fff; }
+
+  .cat-Ensaladas { background: #EAF3DE; color: #173404; }
+  .cat-Ensaladas button { background: #639922; color: #fff; }
+  .cat-btn-Ensaladas { background: #639922; color: #fff; }
+
+  .resumen { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; }
+  .resumen h3 { font-size: 16px; font-weight: 500; margin: 0 0 12px; color: var(--color-text-primary); }
+  .item-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  .item-row span:last-child { color: var(--color-text-primary); font-weight: 500; }
+  .total-row { display: flex; justify-content: space-between; font-size: 15px; font-weight: 500; border-top: 0.5px solid var(--color-border-tertiary); padding-top: 10px; margin-top: 8px; color: var(--color-text-primary); }
+  .btn-confirmar { margin-top: 12px; width: 100%; padding: 10px; border: none; border-radius: var(--border-radius-md); background: var(--color-text-primary); color: var(--color-background-primary); font-size: 15px; font-weight: 500; cursor: pointer; }
+  .vacío { color: var(--color-text-tertiary); font-size: 14px; }
+  .item-rm { background: none; border: none; color: var(--color-text-tertiary); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 4px; }
+</style>
+
+<div class="wrap">
+  <div class="cats" id="cats"></div>
+  <div class="grid" id="prods"></div>
+  <div class="resumen">
+    <h3>🧾 Tu pedido</h3>
+    <div id="lista-pedido"><p class="vacío">Aún no has agregado nada.</p></div>
+    <div id="total-wrap" style="display:none">
+      <div class="total-row"><span>Total</span><span id="total-val"></span></div>
+      <button class="btn-confirmar" onclick="confirmar()">Confirmar pedido →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const menu = {
+  "Fritos": [
+    { nombre: "Pollo apanado", precio: 14500, emoji: "🍗" },
+    { nombre: "Papas fritas",  precio: 7000,  emoji: "🍟" },
+    { nombre: "Dedos de queso",precio: 9500,  emoji: "🧀" },
+    { nombre: "Aros de cebolla",precio: 8000, emoji: "🧅" },
+  ],
+  "Carnes": [
+    { nombre: "Churrasco",    precio: 22000, emoji: "🥩" },
+    { nombre: "Costilla BBQ", precio: 19500, emoji: "🍖" },
+    { nombre: "Hamburguesa",  precio: 16000, emoji: "🍔" },
+  ],
+  "Bebidas": [
+    { nombre: "Gaseosa",      precio: 4000, emoji: "🥤" },
+    { nombre: "Jugo natural", precio: 6000, emoji: "🍊" },
+    { nombre: "Agua",         precio: 2500, emoji: "💧" },
+    { nombre: "Café",         precio: 3500, emoji: "☕" },
+  ],
+  "Ensaladas": [
+    { nombre: "Ensalada mixta", precio: 10000, emoji: "🥗" },
+    { nombre: "Ensalada César", precio: 12000, emoji: "🥬" },
+    { nombre: "Ensalada caprese", precio: 11000, emoji: "🍅" },
+  ],
+};
+
+let catActual = Object.keys(menu)[0];
+let pedido = {};
+
+function fmt(n) { return "$" + n.toLocaleString("es-CO"); }
+
+function renderCats() {
+  document.getElementById("cats").innerHTML = Object.keys(menu).map(c =>
+    `<button class="cat-btn cat-btn-${c} ${c !== catActual ? 'inactivo' : ''}" onclick="selCat('${c}')">${c}</button>`
+  ).join("");
+}
+
+function selCat(c) { catActual = c; renderCats(); renderProds(); }
+
+function renderProds() {
+  document.getElementById("prods").innerHTML = menu[catActual].map((p, i) =>
+    `<div class="card cat-${catActual}">
+      <div class="card-emoji">${p.emoji}</div>
+      <div class="card-nombre">${p.nombre}</div>
+      <div class="card-precio">${fmt(p.precio)}</div>
+      <button onclick="agregar('${catActual}',${i})">+ Agregar</button>
+    </div>`
+  ).join("");
+}
+
+function agregar(cat, i) {
+  const p = menu[cat][i];
+  const key = cat + "_" + i;
+  if (!pedido[key]) pedido[key] = { nombre: p.nombre, precio: p.precio, cant: 0 };
+  pedido[key].cant++;
+  renderPedido();
+}
+
+function quitar(key) {
+  if (pedido[key]) { pedido[key].cant--; if (pedido[key].cant <= 0) delete pedido[key]; }
+  renderPedido();
+}
+
+function renderPedido() {
+  const lista = document.getElementById("lista-pedido");
+  const tw = document.getElementById("total-wrap");
+  const keys = Object.keys(pedido);
+  if (!keys.length) {
+    lista.innerHTML = '<p class="vacío">Aún no has agregado nada.</p>';
+    tw.style.display = "none"; return;
+  }
+  let total = 0;
+  lista.innerHTML = keys.map(k => {
+    const it = pedido[k]; const sub = it.precio * it.cant; total += sub;
+    return `<div class="item-row"><span>${it.cant}× ${it.nombre}</span><span>${fmt(sub)} <button class="item-rm" onclick="quitar('${k}')">×</button></span></div>`;
+  }).join("");
+  document.getElementById("total-val").textContent = fmt(total);
+  tw.style.display = "block";
+}
+
+function confirmar() {
+  const keys = Object.keys(pedido);
+  if (!keys.length) return;
+  sendPrompt("Confirmé mi pedido: " + keys.map(k => `${pedido[k].cant}× ${pedido[k].nombre}`).join(", ") + ". ¿Qué sigue?");
+}
+
+renderCats(); renderProds();
+</script>
